@@ -1,0 +1,28 @@
+.subckt memristor te be Y
+.params RON=1e3 ROFF=100e3 D=3e-9 muv=1e-10
++ n=1 ioff=9e-10 i0=1e-6 p=1 x0=0.01
++ VTp=0.3 VTn=-0.3 m=1e-4 ion = 1
+
+* Internal capacitor (Stores w=x/D)
+Cint Y 0 {1}
+.IC V(Y)=x0
+*Parallel resistor to aid convergence
+Rad Y 0 10G ;
+* normalizing W/D we get 0=<V(y)=<1
+* for LTSPICE to work properly
+* Window function f(x)
+.func fw(x) = {1 - pow((2*x - 1), 2*p)}
+
+* Instantaneous Resistance and Current
+.func Rmem(x) = {RON*x + ROFF*(1-x)}
+.func Imem(v,x) = {v / Rmem(x)}
+
+* dx/dt = (1/D) * dw/dt
+Gy 0 Y value={ (muv * RON / (D**2)) * fw(V(Y))*
++ + if(V(te,be)>VTp,ioff/(Imem(V(te,be),V(Y))-i0),
++ if(V(te,be)<VTn,Imem(V(te,be),V(Y))/ion,0))}
+
+* Memristor current source
+Gmem te be value={V(te,be) / Rmem(V(Y))}
+
+.ends memristor
